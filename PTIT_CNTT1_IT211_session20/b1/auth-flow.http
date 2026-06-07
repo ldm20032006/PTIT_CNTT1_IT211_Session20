@@ -1,0 +1,42 @@
+@host = http://localhost:8080
+@accessToken = paste_access_token_after_login
+@refreshToken = paste_refresh_token_after_login
+@expiredAccessToken = paste_expired_access_token_here
+
+### 1. Dang nhap va nhan Access Token + Refresh Token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); client.global.set("refreshToken", response.body.refreshToken); %}
+
+### 2. Co tinh dung Access Token het han va nhan 401
+# De test nhanh, chay app voi JWT_ACCESS_MINUTES=1, dang nhap, doi hon 1 phut, roi dung token do o bien expiredAccessToken.
+GET {{host}}/api/employees/me
+Authorization: Bearer {{expiredAccessToken}}
+
+### 3. Dung Refresh Token lay Access Token moi
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### 4. Goi API nghiep vu thanh cong
+GET {{host}}/api/employees/me
+Authorization: Bearer {{accessToken}}
+
+### 5. Dang xuat va thu hoi tat ca token dang hieu luc cua nhan su
+POST {{host}}/api/auth/logout
+Authorization: Bearer {{accessToken}}
+
+### 6. Goi lai API bang Access Token cu va nhan 401
+GET {{host}}/api/employees/me
+Authorization: Bearer {{accessToken}}

@@ -1,0 +1,61 @@
+@baseUrl = http://localhost:8080
+
+### Scenario 1: Login ROLE_ADMIN
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+> {%
+    client.global.set("adminAccessToken", response.body.accessToken);
+    client.global.set("adminRefreshToken", response.body.refreshToken);
+%}
+
+### Scenario 1: ROLE_ADMIN can see all artworks
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{adminAccessToken}}
+
+### Scenario 2: Login ROLE_ARTIST
+POST {{baseUrl}}/api/gallery/auth/login
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "password": "artist123"
+}
+
+> {%
+    client.global.set("artistAccessToken", response.body.accessToken);
+    client.global.set("artistRefreshToken", response.body.refreshToken);
+%}
+
+### Scenario 2: ROLE_ARTIST sees public artworks and their own hidden artworks
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{artistAccessToken}}
+
+### Scenario 3: Missing Access Token must return 401
+GET {{baseUrl}}/api/gallery/artworks
+
+### Refresh: Create a new access token from a valid refresh token
+POST {{baseUrl}}/api/gallery/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{artistRefreshToken}}"
+}
+
+### Scenario 4: Logout marks the current token session as revoked
+POST {{baseUrl}}/api/gallery/auth/logout
+Authorization: Bearer {{artistAccessToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{artistRefreshToken}}"
+}
+
+### Scenario 4: Old Access Token must return 401 after logout
+GET {{baseUrl}}/api/gallery/artworks
+Authorization: Bearer {{artistAccessToken}}
